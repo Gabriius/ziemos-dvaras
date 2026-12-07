@@ -159,6 +159,9 @@ h1{font-family:"Pinyon Script",cursive;font-weight:400;font-size:clamp(38px,11vw
 .foot{text-align:center;color:#7f8b88;font-style:italic;font-size:15px;margin-top:22px}
 .dl{display:block;margin:16px 0 4px;font-size:16px;font-style:italic;color:var(--ink2)}
 .logrow{padding:10px 0;border-bottom:1px solid rgba(110,80,50,.2);font-size:18px}.logrow b{display:block;font-weight:600;font-size:15px;color:var(--ink2)}
+.oper::after{content:"VALDYMO REŽIMAS · ji šito nemato";position:fixed;left:0;right:0;top:0;z-index:80;background:#6e1f2b;color:#fff;font:600 15px/1 Georgia,serif;letter-spacing:.06em;text-align:center;padding:12px 8px;pointer-events:none}
+.oper .preview-badge{display:none!important}.oper .wrap{padding-top:64px}
+.oper .win .glass{outline:2px dashed rgba(255,120,120,.7);outline-offset:2px}
 .preview-badge{position:fixed;top:10px;left:10px;z-index:50;background:var(--wine);color:#fff;font-size:13px;padding:4px 10px;border-radius:20px;display:none}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:rgba(20,26,34,.92);color:var(--stone);
   padding:12px 20px;border-radius:30px;font-size:18px;opacity:0;transition:all .35s;z-index:60;border:1px solid rgba(233,207,143,.3);pointer-events:none;text-align:center;max-width:90vw}
@@ -509,7 +512,7 @@ async function showDrafts(){
 const PIN_HASH="97617bc33485a44270be34ed1580f6f6a9f8b8d1e13ea9642db42d9b6bfa691b";
 async function sha(t){ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function enterOper(){
-  OWNER=true; preview=true; refresh(); $("#pbadge").textContent="Valdymas"; $("#pbadge").style.display="block";
+  OWNER=true; preview=true; refresh(); $("#pbadge").textContent="Valdymas"; $("#pbadge").style.display="block"; document.body.classList.add("oper");
   if(!$("#draftsBtn")){ const b2=document.createElement("button"); b2.id="draftsBtn"; b2.className="couponsBtn"; b2.textContent="Mano juodraščiai"; b2.style.marginTop="12px"; b2.onclick=showDrafts; $("#couponsBtn").after(b2); }
 }
 function askPin(){
