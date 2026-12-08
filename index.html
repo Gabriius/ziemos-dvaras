@@ -68,7 +68,7 @@ I love you so much.`,
         quiz: {q:"Kurią dieną mes oficialiai tapome pora? 💞", answer:"Rugpjūčio 16 💞", accept:["16"], yes:"Taip! Rugpjūčio 16, mūsų diena 💞"} }
 };
 /* Žemiau esanti eilutė atnaujinama automatiškai iš valdymo pulto (sinchronizavimas) */
-const EXTRA = {"letters":{},"questions":[]}; // SYNC
+const EXTRA = {"letters": {"8": {"text": "Hello my love, I already miss you. I know that right now is not the easiest moment in your life, but we're gonna get through it together no matter what. I want you to talk and express how you feel and what your goals are, because I wanna help you with them. I know that today I will get home late, but we will have time until we have to sleep, so we will talk, don't worry.\n\nGaila, kad nesu kartu, nes žinau, kad dabar you look beautiful ir būtų labai fun kažką nuveikti kartu. Taip pat noriu tau pasiūlyti šiandien vakare prieš miegą, kol kalbamės per FaceTime, padaryti stretch, bet be jokių TikTokų ir panašiai, kad tiesiog galėtume pasikalbėti, nes tiesiog labai sunku.\n\nŽinau, kad kartais man irgi taip būna, bet aš bandau tai atpažinti ir, kai kalbame, skirti laiką tau, o jei kažką reikia padaryti, pranešti arba paprašyti palaukti.\n\nAčiū tau labai, kad esi, kad supportini mano tikslus ir darai mane geresniu. Ačiū tau ir labai tave myliu.", "sign": "Nuo tavo mylimo Gabrieliaus"}}, "questions": []}; // SYNC
 /* ====== TURINIO PABAIGA ====== */
 </script>
 <style>
@@ -468,7 +468,7 @@ let taps=0,tt; $("#title").onclick=()=>{ taps++; clearTimeout(tt); tt=setTimeout
 
 /* ---- Papildomas turinys iš valdymo pulto ---- */
 function applyContent(letters,qs){
-  Object.keys(letters||{}).forEach(k=>{ const d=+k; if(!letters[k]) return; DAYS[d]=Object.assign({photos:[],voice:null,quiz:null},DAYS[d]||{}); DAYS[d].letter=letters[k]; });
+  Object.keys(letters||{}).forEach(k=>{ const d=+k, v=letters[k]; if(!v) return; DAYS[d]=Object.assign({photos:[],voice:null,quiz:null},DAYS[d]||{}); if(typeof v==="object"){ DAYS[d].letter=v.text; if(v.sign) DAYS[d].sign=v.sign; } else DAYS[d].letter=v; });
   (qs||[]).forEach((it,i)=>{ const d=it.day||15+(i%10); DAYS[d]=Object.assign({letter:"",photos:[],voice:null,quiz:null},DAYS[d]||{}); DAYS[d].quizzes=(DAYS[d].quizzes||[]).filter(z=>z.q!==it.q).concat([{q:it.q,answer:it.a,accept:it.accept||[]}]); });
 }
 try{ applyContent(EXTRA.letters,EXTRA.questions); }catch(e){}
@@ -591,7 +591,7 @@ function askPin(){
   try{ USER=await window.claude?.use?.("user"); }catch(e){}
   try{ DB=await window.claude?.use?.("db"); }catch(e){ DB=null; }
   if(DB){ try{ const snap=await DB.collection("content").get(); let qs=[], letters={};
-    snap.docs.forEach(x=>{ const v=x.data()||{}; if(x.id==="questions") qs=v.items||[]; else if(v.day&&v.letter) letters[v.day]=v.letter; });
+    snap.docs.forEach(x=>{ const v=x.data()||{}; if(x.id==="questions") qs=v.items||[]; else if(v.day&&v.letter) letters[v.day]={text:v.letter,sign:v.sign||""}; });
     applyContent(letters,qs);
   }catch(e){} }
 })();
