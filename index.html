@@ -67,6 +67,8 @@ I love you so much.`,
   14: { letter: "", photos: [], voice: null,
         quiz: {q:"Kurią dieną mes oficialiai tapome pora? 💞", answer:"Rugpjūčio 16 💞", accept:["16"], yes:"Taip! Rugpjūčio 16, mūsų diena 💞"} }
 };
+/* Žemiau esanti eilutė atnaujinama automatiškai iš valdymo pulto (sinchronizavimas) */
+const EXTRA = {"letters":{},"questions":[]}; // SYNC
 /* ====== TURINIO PABAIGA ====== */
 </script>
 <style>
@@ -158,6 +160,9 @@ h1{font-family:"Pinyon Script",cursive;font-weight:400;font-size:clamp(38px,11vw
   font-family:inherit;font-size:19px;padding:10px 22px;border-radius:30px;cursor:pointer;letter-spacing:.04em}
 .foot{text-align:center;color:#7f8b88;font-style:italic;font-size:15px;margin-top:22px}
 .dl{display:block;margin:16px 0 4px;font-size:16px;font-style:italic;color:var(--ink2)}
+.oper .close{top:54px}
+.tabs{display:flex;gap:8px;justify-content:center;margin-bottom:8px}.tab{font-family:inherit;font-size:18px;padding:8px 18px;border-radius:20px;border:1px solid rgba(110,80,50,.35);background:transparent;color:var(--ink);cursor:pointer}.tab.on{background:var(--wine);color:#f6e9d0;border-color:var(--wine)}
+.qrow{padding:10px 0;border-bottom:1px solid rgba(110,80,50,.18)}.qrow label{display:flex;gap:10px;align-items:flex-start;font-size:18px;cursor:pointer}.qrow .qc{width:20px;height:20px;margin-top:3px;flex:none}.qrow .qa{margin-top:6px;font-size:17px;padding:9px 12px}
 .logrow{padding:10px 0;border-bottom:1px solid rgba(110,80,50,.2);font-size:18px}.logrow b{display:block;font-weight:600;font-size:15px;color:var(--ink2)}
 .oper::after{content:"VALDYMO REŽIMAS · ji šito nemato";position:fixed;left:0;right:0;top:0;z-index:80;background:#6e1f2b;color:#fff;font:600 15px/1 Georgia,serif;letter-spacing:.06em;text-align:center;padding:12px 8px;pointer-events:none}
 .oper .preview-badge{display:none!important}.oper .wrap{padding-top:64px}
@@ -363,9 +368,10 @@ function renderPaper(d){
   if(c.voice){
     h+='<div class="section"><h3>Mano balsas tau</h3><div class="voice"><button class="vbtn" id="vbtn">▶</button><div class="vbar"><i id="vfill"></i></div></div><audio id="aud" preload="metadata" src="'+esc(c.voice)+'"></audio></div>';
   }
-  if(c.quiz){
-    h+='<div class="section quiz"><h3>Ar pameni?</h3><div class="q">'+esc(c.quiz.q)+'</div><input class="qin" id="qin" maxlength="200" placeholder="Įrašyk savo atsakymą"><button class="spin qbtn" id="qbtn">Atsakyti</button><div class="qmsg" id="qmsg"></div><div class="qcom" id="qcom"><textarea id="qtxt" maxlength="600" rows="3" placeholder="Gal nori kažką pakomentuoti?"></textarea></div></div>';
-  }
+  const QS=[].concat(c.quiz||[], c.quizzes||[]);
+  QS.forEach((q,k)=>{
+    h+='<div class="section quiz"><h3>Ar pameni?</h3><div class="q">'+esc(q.q)+'</div><input class="qin" id="qin'+k+'" maxlength="200" placeholder="Įrašyk savo atsakymą"><button class="spin qbtn" id="qbtn'+k+'">Atsakyti</button><div class="qmsg" id="qmsg'+k+'"></div><div class="qcom" id="qcom'+k+'"><textarea id="qtxt'+k+'" maxlength="600" rows="3" placeholder="Gal nori kažką pakomentuoti?"></textarea></div></div>';
+  });
   if(PRIZES[d]){
     h+='<div class="section wheelbox"><h3>Dovana nuo manęs</h3><div class="wheelwrap"><div class="pointer"></div><canvas id="wheel" width="640" height="640"></canvas><div class="hub">G</div></div><button class="spin" id="spinBtn">Sukti ratą</button><div class="coupon" id="coupon"></div></div>';
   }
@@ -375,7 +381,7 @@ function renderPaper(d){
   p.innerHTML=h; p.classList.add("show");
   p.querySelectorAll(".pol img").forEach(img=>img.onclick=()=>{$("#zoom img").src=img.src;$("#zoom").classList.add("show")});
   if(c.voice) setupVoice();
-  if(c.quiz) setupQuiz(c.quiz,d);
+  QS.forEach((q,k)=>setupQuiz(q,d,k));
   if(PRIZES[d]) setupWheel(d);
 }
 function setupVoice(){
@@ -386,13 +392,13 @@ function setupVoice(){
 }
 function norm(t){return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()}
 function isRight(q,txt){const n=" "+norm(txt)+" ";return (q.accept||[]).some(k=>{k=norm(k);return k.length<=3? n.includes(" "+k+" ") : n.includes(k)})}
-function setupQuiz(q,d){
-  const key="quiz-"+d, inp=$("#qin"), btn=$("#qbtn"), msg=$("#qmsg"), com=$("#qcom");
+function setupQuiz(q,d,k){
+  k=k||0; const key="quiz-"+d+(k?"-"+k:""), inp=$("#qin"+k), btn=$("#qbtn"+k), msg=$("#qmsg"+k), com=$("#qcom"+k), txa=$("#qtxt"+k), shareId="qshare"+k;
   const done=(txt,ok)=>{
     inp.value=txt; inp.disabled=true; btn.style.display="none";
     msg.textContent= ok ? (q.yes||"Taip! Tu viską pameni.") : "Ne visai 😄 Teisingas atsakymas: "+q.answer;
     msg.className="qmsg "+(ok?"ok":"no"); com.style.display="block";
-    if(!$("#qshare")){ const sb=shareBtn(()=>"Gruodžio "+d+". "+q.q+" | Mano atsakymas: "+inp.value+($("#qtxt").value.trim()?" | Komentaras: "+$("#qtxt").value.trim():"")); sb.id="qshare"; com.after(sb); }
+    if(!$("#"+shareId)){ const sb=shareBtn(()=>"Gruodžio "+d+". "+q.q+" | Mano atsakymas: "+inp.value+(txa.value.trim()?" | Komentaras: "+txa.value.trim():"")); sb.id=shareId; com.after(sb); }
   };
   const saved=LS.get(key); if(saved && !OWNER){ try{const o=JSON.parse(saved); done(o.a,o.ok)}catch(e){} }
   btn.onclick=()=>{
@@ -460,6 +466,12 @@ let taps=0,tt; $("#title").onclick=()=>{ taps++; clearTimeout(tt); tt=setTimeout
     requestAnimationFrame(loop); })();
 })();
 
+/* ---- Papildomas turinys iš valdymo pulto ---- */
+function applyContent(letters,qs){
+  Object.keys(letters||{}).forEach(k=>{ const d=+k; if(!letters[k]) return; DAYS[d]=Object.assign({photos:[],voice:null,quiz:null},DAYS[d]||{}); DAYS[d].letter=letters[k]; });
+  (qs||[]).forEach((it,i)=>{ const d=it.day||15+(i%10); DAYS[d]=Object.assign({letter:"",photos:[],voice:null,quiz:null},DAYS[d]||{}); DAYS[d].quizzes=(DAYS[d].quizzes||[]).filter(z=>z.q!==it.q).concat([{q:it.q,answer:it.a,accept:it.accept||[]}]); });
+}
+try{ applyContent(EXTRA.letters,EXTRA.questions); }catch(e){}
 /* ---- Valdymas (tik savininkui) ir žurnalas ---- */
 var OWNER=false, DB=null, USER=null;
 function logEv(){}
@@ -472,48 +484,98 @@ function shareBtn(getText){
   };
   return b;
 }
-async function showLog(){
-  const body=$("#ovBody");
-  body.innerHTML='<div class="paper show"><div class="date">Valdymas</div><h2>Ką ji padarė</h2><div class="orn">❦</div><div id="logList" class="special" style="font-size:18px">Kraunama...</div></div>';
-  $("#ov").classList.add("show"); document.body.style.overflow="hidden";
-  const L=$("#logList"); const t=setTimeout(()=>{L.textContent="Nepavyko užkrauti. Pabandyk vėliau."},10000);
-  try{
-    const snap=await DB.collection("log").orderBy("ts","desc").limit(300).get(); clearTimeout(t);
-    const rows=(snap.docs||snap).map(x=>x.data?x.data():x);
-    if(!rows.length){ L.textContent="Kol kas ji dar nieko neatidarė."; return; }
-    L.style.textAlign="left"; L.innerHTML="";
-    rows.forEach(r=>{ const div=document.createElement("div"); div.className="logrow";
-      const when=new Date(r.ts).toLocaleString("lt-LT",{timeZone:"Europe/Vilnius",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
-      const b=document.createElement("b"); b.textContent=when+" · "+r.day+" d. · "+r.type; const sp=document.createElement("div"); sp.textContent=r.text;
-      div.appendChild(b); div.appendChild(sp); L.appendChild(div); });
-  }catch(e){ clearTimeout(t); L.textContent="Nepavyko užkrauti žurnalo."; }
-}
+const QBANK=[
+"Kokia mano mėgstamiausia spalva?","Koks mano mėgstamiausias maistas?","Kur mes pirmą kartą susipažinome?","Kur buvo mūsų pirmas bučinys?",
+"Kada pirmą kartą pasakiau „myliu tave“?","Kas pirmas pasakė „myliu“?","Kokia daina labiausiai primena mus?","Kokia mūsų mėgstamiausia vieta kartu?",
+"Kas juokingiausio nutiko mums kartu?","Kaip tave pirmą kartą pavadinau meiliu žodžiu?","Kokia buvo mūsų pirma bendra nuotrauka?","Kokį filmą ar serialą pirmą kartą žiūrėjome kartu?",
+"Kokį serialą žiūrėjome kartu ilgiausiai?","Koks mano mėgstamiausias filmas?","Kokio skonio ledus aš visada renkuosi?","Kokį gėrimą aš visada užsisakau kavinėje?",
+"Kokie mano mėgstamiausi saldainiai?","Koks mano mėgstamiausias metų laikas?","Koks mano mėgstamiausias gyvūnas?","Kokį sportą aš mėgstu labiausiai?",
+"Kokį žaidimą aš žaidžiu dažniausiai?","Koks mano batų dydis?","Kokia mano svajonių kelionės vieta?","Kur norėtume nuvažiuoti kartu?",
+"Kokia buvo mūsų pirma šventė kartu?","Ką veikėme per pirmą ilgą pokalbį naktį?","Kiek man buvo metų, kai susipažinome?","Kurią dieną mes pirmą kartą susitikome gyvai?",
+"Koks mūsų vidinis juokelis?","Kokį žodį aš sakau per dažnai?","Kokia mano mėgstamiausia emoji?","Ką aš visada pamirštu?",
+"Kas iš mūsų pirmas užmiega per filmą?","Kas iš mūsų suvalgo daugiau saldumynų?","Kas iš mūsų geriau gamina?","Kokia mūsų mėgstamiausia kavinė ar restoranas?",
+"Kokią dovaną aš labiausiai norėčiau gauti?","Kokį tavo gamintą patiekalą aš mėgstu labiausiai?","Kokios spalvos drabužius dėvėjau per pirmą pasimatymą?","Kaip mane vadino vaikystėje?",
+"Ko aš bijau labiausiai?","Kokia mano svajonių profesija?","Kokį talentą aš turiu, apie kurį mažai kas žino?","Ką veikėme Druskininkuose be akvaparko?",
+"Kokį serialą ar filmą aš tau rekomendavau?","Kas iš mūsų dažniau vėluoja?","Kokia buvo pirma mano tau parašyta žinutė?","Ką aš labiausiai myliu tavyje?"
+];
+function autoAccept(a){ const n=norm(a); const out=new Set(); if(n) out.add(n);
+  n.split(" ").forEach(w=>{ if(/^\d+$/.test(w)) out.add(w); else if(w.length>=4) out.add(w.slice(0,Math.max(4,w.length-2))); });
+  return [...out]; }
 async function showDrafts(){
-  if(!DB){ toast("Juodraščiai veikia tik atidarius per savo Claude paskyrą"); return; }
+  if(!DB){ toast("Valdymo pultas veikia tik atidarius per savo Claude paskyrą"); return; }
   const body=$("#ovBody");
   let opts=""; for(let d=8; d<=24; d++) opts+='<option value="'+d+'">Gruodžio '+d+'</option>';
-  body.innerHTML='<div class="paper show"><div class="date">Tik tau</div><h2>Juodraščiai</h2><div class="orn">❦</div>'+
-   '<p class="special" style="font-size:17px;margin-bottom:14px">Čia rašyk laiškus ir klausimus. Ji šito nemato. Claude vėliau perskaitys ir sudės į kalendorių.</p>'+
-   '<label class="dl">Diena</label><select id="dDay" class="qin">'+opts+'</select>'+
-   '<label class="dl">Laiškas</label><textarea id="dLetter" class="qin" rows="9" maxlength="5000" placeholder="Rašyk kaip nori, Claude pataisys"></textarea>'+
-   '<label class="dl">Ar pameni? klausimas</label><input id="dQ" class="qin" maxlength="300" placeholder="Klausimas">'+
-   '<label class="dl">Teisingas atsakymas</label><input id="dA" class="qin" maxlength="300" placeholder="Atsakymas">'+
-   '<label class="dl">Kitos mintys (nuotraukos, dovana, balso žinutė)</label><textarea id="dNote" class="qin" rows="3" maxlength="2000"></textarea>'+
-   '<button class="spin qbtn" id="dSave">Išsaugoti</button><div class="qmsg" id="dMsg"></div></div>';
+  body.innerHTML='<div class="paper show"><div class="date">Tik tau</div><h2>Valdymo pultas</h2><div class="orn">❦</div>'+
+   '<div class="tabs"><button class="tab on" data-t="L">Laiškas</button><button class="tab" data-t="Q">Klausimai</button></div>'+
+   '<div id="tabL">'+
+     '<label class="dl">Kuriai dienai</label><select id="dDay" class="qin">'+opts+'</select>'+
+     '<label class="dl">Tavo laiškas (rašyk kaip nori)</label><textarea id="dRaw" class="qin" rows="9" maxlength="6000"></textarea>'+
+     '<button class="spin qbtn" id="dFix">Pataisyti su Claude ✨</button>'+
+     '<label class="dl">Pataisytas laiškas (gali dar keisti)</label><textarea id="dLetter" class="qin" rows="9" maxlength="6000"></textarea>'+
+     '<label class="dl">Pastabos (nuotraukos, balso žinutė)</label><textarea id="dNote" class="qin" rows="2" maxlength="2000"></textarea>'+
+     '<button class="spin qbtn" id="dSave">Įkelti į šią dieną</button><div class="qmsg" id="dMsg"></div>'+
+   '</div>'+
+   '<div id="tabQ" style="display:none">'+
+     '<p class="special" style="font-size:17px">Pažymėk klausimus, kuriuos nori užduoti, ir įrašyk teisingą atsakymą. Jie bus išdalinti dienoms nuo 15 iki 24 (jei daugiau nei 10, kai kurią dieną bus keli).</p>'+
+     '<div id="qList"></div>'+
+     '<label class="dl">Savo klausimas</label><input id="qOwn" class="qin" maxlength="300" placeholder="Klausimas"><input id="qOwnA" class="qin" maxlength="300" placeholder="Atsakymas" style="margin-top:6px"><button class="spin qbtn" id="qAdd">Pridėti</button>'+
+     '<button class="spin qbtn" id="qSave">Išsaugoti klausimus</button><div class="qmsg" id="qMsg"></div>'+
+   '</div></div>';
   $("#ov").classList.add("show"); document.body.style.overflow="hidden";
-  const F=["dLetter","dQ","dA","dNote"], K=["letter","q","a","note"];
-  const load=async()=>{ $("#dMsg").textContent=""; F.forEach(f=>$("#"+f).value="");
-    try{ const doc=await DB.doc("drafts/day-"+$("#dDay").value).get(); const v=doc&&(doc.data?doc.data():doc); if(v) F.forEach((f,i)=>$("#"+f).value=v[K[i]]||""); }catch(e){} };
-  $("#dDay").onchange=load; load();
-  $("#dSave").onclick=async()=>{ const o={day:+$("#dDay").value,ts:Date.now()}; F.forEach((f,i)=>o[K[i]]=$("#"+f).value);
-    try{ await DB.doc("drafts/day-"+o.day).set(o); $("#dMsg").textContent="Išsaugota ✓"; $("#dMsg").className="qmsg ok"; }
-    catch(e){ $("#dMsg").textContent="Nepavyko išsaugoti. Patikrink internetą."; $("#dMsg").className="qmsg no"; } };
+  document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t)); $("#tabL").style.display=t.dataset.t==="L"?"":"none"; $("#tabQ").style.display=t.dataset.t==="Q"?"":"none"; });
+
+  /* --- Laiškas --- */
+  const load=async()=>{ $("#dMsg").textContent=""; ["dRaw","dLetter","dNote"].forEach(f=>$("#"+f).value="");
+    try{ const snap=await DB.doc("content/day-"+$("#dDay").value).get(); if(snap.exists){ const v=snap.data(); $("#dRaw").value=v.raw||""; $("#dLetter").value=v.letter||""; $("#dNote").value=v.note||"";
+      if(v.status) { $("#dMsg").textContent = v.status==="synced" ? "Ši diena jau įkelta į jos svetainę" : "Išsaugota, lauks įkėlimo į jos svetainę"; $("#dMsg").className="qmsg ok"; } } }catch(e){} };
+  $("#dDay").onchange=load;
+  const t=dayNow(); $("#dDay").value=String(Math.min(24,Math.max(8,(t||7)+1))); load();
+  $("#dFix").onclick=async()=>{
+    const raw=$("#dRaw").value.trim(); if(!raw){ $("#dMsg").textContent="Pirma parašyk laišką"; $("#dMsg").className="qmsg no"; return; }
+    let sample=null; try{ sample=await window.claude.use("sample"); }catch(e){}
+    if(!sample){ $("#dMsg").textContent="Taisymas čia nepasiekiamas. Gali įkelti ir be taisymo."; $("#dMsg").className="qmsg no"; return; }
+    const btn=$("#dFix"); btn.disabled=true; $("#dLetter").value="Claude taiso..."; $("#dMsg").textContent="";
+    const prompt="Tu taisai lietuvišką meilės laišką, kurį vaikinas parašė savo merginai. Ištaisyk TIK gramatiką, rašybą, lietuviškas raides ir skyrybą, padalink į pastraipas. Palik jo žodžius, stilių ir angliškus intarpus (pvz. spark, I love you). Nieko nepridėk ir neišmesk, neperrašyk gražiau. Niekada nenaudok ilgojo brūkšnio ar vidutinio brūkšnio simbolių: vietoj jų kablelis arba taškas. Nerašyk kreipinio pradžioje ir parašo pabaigoje, jei jų nėra. Atsakyk tik pataisytu laišku, be jokių paaiškinimų.\n\nLaiškas:\n"+raw;
+    try{ const r=await sample(prompt,{modelTier:"default",cache:false,onText:({text})=>{$("#dLetter").value=text}}); $("#dLetter").value=r.text.replace(/[–—]/g,","); $("#dMsg").textContent="Peržiūrėk pataisytą laišką ir spausk „Įkelti“"; $("#dMsg").className="qmsg ok"; }
+    catch(e){ $("#dLetter").value=e.text||""; $("#dMsg").textContent= e.code==="not_granted"?"Leisk Claude pataisyti (iššokančiame lange) ir bandyk dar kartą":"Nepavyko pataisyti. Bandyk dar kartą vėliau."; $("#dMsg").className="qmsg no"; }
+    btn.disabled=false;
+  };
+  $("#dSave").onclick=async()=>{
+    const d=+$("#dDay").value, letter=($("#dLetter").value.trim()||$("#dRaw").value.trim());
+    if(!letter){ $("#dMsg").textContent="Laiškas tuščias"; $("#dMsg").className="qmsg no"; return; }
+    try{ await DB.doc("content/day-"+d).set({day:d,raw:$("#dRaw").value,letter:letter,note:$("#dNote").value,status:"ready",ts:Date.now()});
+      $("#dMsg").textContent="Įkelta į "+d+" dieną ✓ Jos svetainėje atsiras po sinchronizavimo"; $("#dMsg").className="qmsg ok"; }
+    catch(e){ $("#dMsg").textContent="Nepavyko išsaugoti. Patikrink internetą."; $("#dMsg").className="qmsg no"; }
+  };
+
+  /* --- Klausimai --- */
+  let items=[];
+  try{ const s=await DB.doc("content/questions").get(); if(s.exists) items=(s.data().items||[]); }catch(e){}
+  const byQ=Object.fromEntries(items.map(x=>[x.q,x]));
+  const all=[...QBANK, ...items.map(x=>x.q).filter(q=>!QBANK.includes(q))];
+  const list=$("#qList");
+  const row=(q,i)=>{ const it=byQ[q]; const r=document.createElement("div"); r.className="qrow";
+    r.innerHTML='<label><input type="checkbox" class="qc"> <span></span></label><input class="qin qa" maxlength="300" placeholder="Teisingas atsakymas">';
+    r.querySelector("span").textContent=q; r.dataset.q=q;
+    if(it){ r.querySelector(".qc").checked=true; r.querySelector(".qa").value=it.a||""; }
+    r.querySelector(".qa").oninput=e=>{ if(e.target.value) r.querySelector(".qc").checked=true; };
+    list.appendChild(r); };
+  all.forEach(row);
+  $("#qAdd").onclick=()=>{ const q=$("#qOwn").value.trim(), a=$("#qOwnA").value.trim(); if(!q) return; byQ[q]={q,a}; row(q); $("#qOwn").value=""; $("#qOwnA").value=""; };
+  $("#qSave").onclick=async()=>{
+    const rows=[...list.querySelectorAll(".qrow")].filter(r=>r.querySelector(".qc").checked);
+    const miss=rows.filter(r=>!r.querySelector(".qa").value.trim());
+    if(miss.length){ $("#qMsg").textContent="Įrašyk atsakymą prie visų pažymėtų ("+miss.length+" trūksta)"; $("#qMsg").className="qmsg no"; return; }
+    const out=rows.map(r=>{ const a=r.querySelector(".qa").value.trim(); return {q:r.dataset.q,a:a,accept:autoAccept(a)}; });
+    try{ await DB.doc("content/questions").set({items:out,status:"ready",ts:Date.now()}); $("#qMsg").textContent="Išsaugota "+out.length+" klausimų ✓"; $("#qMsg").className="qmsg ok"; }
+    catch(e){ $("#qMsg").textContent="Nepavyko išsaugoti."; $("#qMsg").className="qmsg no"; }
+  };
 }
 const PIN_HASH="97617bc33485a44270be34ed1580f6f6a9f8b8d1e13ea9642db42d9b6bfa691b";
 async function sha(t){ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function enterOper(){
   OWNER=true; preview=true; refresh(); $("#pbadge").textContent="Valdymas"; $("#pbadge").style.display="block"; document.body.classList.add("oper");
-  if(!$("#draftsBtn")){ const b2=document.createElement("button"); b2.id="draftsBtn"; b2.className="couponsBtn"; b2.textContent="Mano juodraščiai"; b2.style.marginTop="12px"; b2.onclick=showDrafts; $("#couponsBtn").after(b2); }
+  if(!$("#draftsBtn")){ const b2=document.createElement("button"); b2.id="draftsBtn"; b2.className="couponsBtn"; b2.textContent="Valdymo pultas"; b2.style.marginTop="12px"; b2.onclick=showDrafts; $("#couponsBtn").after(b2); }
 }
 function askPin(){
   const body=$("#ovBody");
@@ -528,6 +590,10 @@ function askPin(){
   try{ if(sessionStorage.getItem("adv-op")===PIN_HASH) enterOper(); }catch(e){}
   try{ USER=await window.claude?.use?.("user"); }catch(e){}
   try{ DB=await window.claude?.use?.("db"); }catch(e){ DB=null; }
+  if(DB){ try{ const snap=await DB.collection("content").get(); let qs=[], letters={};
+    snap.docs.forEach(x=>{ const v=x.data()||{}; if(x.id==="questions") qs=v.items||[]; else if(v.day&&v.letter) letters[v.day]=v.letter; });
+    applyContent(letters,qs);
+  }catch(e){} }
 })();
 
 build();
