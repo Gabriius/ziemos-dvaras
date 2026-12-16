@@ -469,7 +469,7 @@ let taps=0,tt; $("#title").onclick=()=>{ taps++; clearTimeout(tt); tt=setTimeout
 /* ---- Papildomas turinys iš valdymo pulto ---- */
 function applyContent(letters,qs){
   Object.keys(letters||{}).forEach(k=>{ const d=+k, v=letters[k]; if(!v) return; DAYS[d]=Object.assign({photos:[],voice:null,quiz:null},DAYS[d]||{}); if(typeof v==="object"){ DAYS[d].letter=v.text; if(v.sign) DAYS[d].sign=v.sign; } else DAYS[d].letter=v; });
-  (qs||[]).forEach((it,i)=>{ const d=it.day||15+(i%10); DAYS[d]=Object.assign({letter:"",photos:[],voice:null,quiz:null},DAYS[d]||{}); DAYS[d].quizzes=(DAYS[d].quizzes||[]).filter(z=>z.q!==it.q).concat([{q:it.q,answer:it.a,accept:it.accept||[]}]); });
+  (qs||[]).forEach((it,i)=>{ const d=it.day||15+(i%10); DAYS[d]=Object.assign({letter:"",photos:[],voice:null,quiz:null},DAYS[d]||{}); DAYS[d].quizzes=(DAYS[d].quizzes||[]).filter(z=>z.q!==it.q).concat([{q:it.q,answer:it.a,accept:it.accept||[],yes:it.yes}]); });
 }
 try{ applyContent(EXTRA.letters,EXTRA.questions); }catch(e){}
 /* ---- Valdymas (tik savininkui) ir žurnalas ---- */
@@ -614,7 +614,7 @@ function askPin(){
   try{ USER=await window.claude?.use?.("user"); }catch(e){}
   try{ DB=await window.claude?.use?.("db"); }catch(e){ DB=null; }
   if(DB){ try{ const snap=await DB.collection("content").get(); let qs=[], letters={};
-    snap.docs.forEach(x=>{ const v=x.data()||{}; if(x.id==="questions") qs=v.items||[]; else if(v.day&&v.letter) letters[v.day]={text:v.letter,sign:v.sign||""}; });
+    const one=[]; snap.docs.forEach(x=>{ const v=x.data()||{}; if(x.id==="questions") qs=v.items||[]; else if(x.id.indexOf("quiz-")===0&&v.day&&v.q) one.push(v); else if(v.day&&v.letter) letters[v.day]={text:v.letter,sign:v.sign||""}; }); qs=qs.concat(one);
     applyContent(letters,qs);
   }catch(e){} }
 })();
