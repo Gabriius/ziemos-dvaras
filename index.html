@@ -30,7 +30,8 @@ const PRIZES = {
   20: ["Darbo kuponas", "Tu pasirenki darbą, aš padarau už tave, pvz. išplaunu indus"],
   21: ["Filmų vakaras", "Tu renkiesi filmą ir užkandžius, aš viską paruošiu"],
   22: ["Nealkoholinis šampanas", "Pakelsim taures kartu"],
-  23: ["Pasimatymas", "Aš suplanuoju viską, tu tik ateini"]
+  23: ["Pasimatymas", "Aš suplanuoju viską, tu tik ateini"],
+  24: ["Tikras metinių pasimatymas", "Per mūsų metines negalėjome susitikti, tai dabar atsigriebsime. Normalus, tikras pasimatymas, kurį suplanuosiu aš, o tu tik pasipuoši"]
 };
 
 const DAYS = {
@@ -262,6 +263,10 @@ h1{font-family:"Pinyon Script",cursive;font-weight:400;font-size:clamp(38px,11vw
 .paper.x24 .pol{box-shadow:0 8px 18px rgba(60,40,20,.3),0 0 0 1px rgba(201,164,92,.6)}
 .finale{text-align:center;margin-top:44px;padding-top:26px;border-top:1px solid rgba(201,164,92,.5)}
 .finale p{font-size:19px;font-style:italic;line-height:1.55;margin:8px 0}
+.anniv{margin:6px auto 18px;padding:14px 10px;max-width:300px;border-top:1px solid rgba(201,164,92,.6);border-bottom:1px solid rgba(201,164,92,.6)}
+.anniv small{display:block;letter-spacing:.3em;text-transform:uppercase;font-size:13px;color:var(--ink2)}
+.anniv b{display:block;font-weight:600;font-size:26px;color:var(--wine);margin:4px 0}
+.anniv span{font-style:italic;font-size:19px;color:var(--ink2)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 6px}
 .chips span{font-size:16px;padding:6px 13px;border-radius:20px;background:rgba(110,31,43,.09);border:1px solid rgba(201,164,92,.7);color:var(--ink)}
 .merry{font-family:"Pinyon Script",cursive;font-size:50px;line-height:1.15;color:var(--wine);margin:26px 0 6px;text-shadow:0 0 1px rgba(110,31,43,.3)}
@@ -422,7 +427,13 @@ function finaleHTML(){
   const n=won.length, word=n%10===1&&n%100!==11?"kuponą":(n%10>=2&&n%10<=9&&(n%100<10||n%100>20))?"kuponus":"kuponų";
   return '<div class="finale"><div class="orn">✦ ✦ ✦</div>'+
     (n?'<p>Per šį adventą surinkai '+n+' '+word+'. Kiekvieną įvykdysiu, pažadu.</p><div class="chips">'+won.map(k=>'<span>'+esc(PRIZES[k][0])+'</span>').join("")+'</div>':'')+
-    '<div class="merry">Linksmų Kalėdų, mano meile</div><p>Ačiū, kad buvai su manim kiekvieną šio advento rytą.<br>Tikros dovanos laukia ne ekrane. Iki greito ❤</p></div>';
+    '<div class="merry">Linksmų Kalėdų, mano meile</div>'+togetherHTML()+'<p>Ačiū, kad buvai su manim kiekvieną šio advento rytą.<br>Tikros dovanos laukia ne ekrane. Iki greito ❤</p></div>';
+}
+const TOGETHER=Date.UTC(2025,7,16);
+function togetherHTML(){
+  const t=todayLT(), n=Math.round((Date.UTC(t.y,t.m-1,t.d)-TOGETHER)/864e5);
+  const w=n%10===1&&n%100!==11?"diena":(n%10>=2&&(n%100<10||n%100>20))?"dienos":"dienų";
+  return '<div class="anniv"><small>Kartu nuo</small><b>2025 m. rugpjūčio 16</b><span>jau '+n+' '+w+' ❤</span></div>';
 }
 function setupTicket(){
   const key="spun-24", t=$("#ticket"), c=$("#coupon");
